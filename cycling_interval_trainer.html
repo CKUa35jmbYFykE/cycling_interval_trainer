@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: #2a2a3a;
+    --accent: #c8f135;
+    --accent2: #35f1c8;
+    --accent3: #f13585;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --warn: #f1a035;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+  /* NAV */
+  .nav {
+    display: flex; gap: 4px;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+  }
+  .nav button {
+    flex: 1; padding: 10px 4px; border: none; border-radius: 10px;
+    background: transparent; color: var(--muted);
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all .2s; letter-spacing: .5px;
+  }
+  .nav button.active {
+    background: var(--accent); color: var(--bg);
+  }
+
+  /* PAGE */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* WEEK SELECTOR */
+  .week-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 16px;
+  }
+  .week-tab {
+    padding: 10px 4px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface);
+    color: var(--muted); font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    transition: all .2s; text-align: center; letter-spacing: .5px;
+  }
+  .week-tab.active { border-color: var(--accent); color: var(--accent); background: rgba(200,241,53,.07); }
+
+  /* WORKOUT CARD */
+  .workout-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .workout-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .workout-card.selected { border-color: var(--accent); background: rgba(200,241,53,.05); }
+  .wc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .wc-name { font-size: 15px; font-weight: 800; }
+  .wc-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; padding: 3px 8px;
+    border-radius: 20px; background: rgba(200,241,53,.15);
+    color: var(--accent); letter-spacing: 1px;
+  }
+  .wc-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .phases { display: flex; gap: 4px; margin-top: 10px; }
+  .phase-bar {
+    height: 6px; border-radius: 3px; transition: all .3s;
+  }
+  .ph-warm { background: var(--warn); }
+  .ph-main { background: var(--accent2); }
+  .ph-cool { background: var(--muted); }
+
+  /* START BTN */
+  .start-btn {
+    width: 100%; padding: 16px; border: none; border-radius: 14px;
+    background: var(--accent); color: var(--bg);
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800;
+    cursor: pointer; transition: all .2s; letter-spacing: 1px;
+    margin-top: 8px;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,241,53,.3); }
+  .start-btn:disabled { opacity: .3; cursor: default; transform: none; box-shadow: none; }
+
+  /* TIMER PAGE */
+  .timer-header {
+    text-align: center; padding: 12px 0 20px;
+  }
+  .timer-workout-name { font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .timer-phase-name { font-size: 20px; font-weight: 800; }
+  .timer-phase-name.warm { color: var(--warn); }
+  .timer-phase-name.main { color: var(--accent2); }
+  .timer-phase-name.cool { color: var(--muted); }
+
+  /* BIG TIMER */
+  .timer-circle-wrap {
+    display: flex; justify-content: center; align-items: center;
+    margin: 8px 0 16px;
+    position: relative;
+  }
+  .timer-svg { width: 240px; height: 240px; }
+  .timer-track { fill: none; stroke: var(--surface2); stroke-width: 8; }
+  .timer-prog { fill: none; stroke-width: 8; stroke-linecap: round;
+    transition: stroke-dashoffset .5s linear, stroke .4s;
+    transform: rotate(-90deg); transform-origin: 50% 50%;
+  }
+  .timer-center {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .timer-digits {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 52px; font-weight: 700; line-height: 1;
+    color: var(--text);
+  }
+  .timer-sub {
+    font-size: 11px; color: var(--muted); letter-spacing: 2px;
+    margin-top: 4px; text-transform: uppercase;
+  }
+
+  /* LEVEL DISPLAY */
+  .level-display {
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    margin-bottom: 16px;
+  }
+  .level-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .level-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px; font-weight: 700; color: var(--accent);
+    min-width: 40px; text-align: center;
+  }
+  .level-dots { display: flex; gap: 4px; }
+  .level-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface2); transition: all .3s; }
+  .level-dot.active { background: var(--accent); transform: scale(1.2); }
+  .level-dot.on { background: var(--accent2); }
+
+  /* NEXT PHASE */
+  .next-phase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .next-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .next-info { font-size: 14px; font-weight: 700; }
+
+  /* PROGRESS BAR */
+  .session-progress { margin-bottom: 16px; }
+  .sp-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .sp-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .sp-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .5s; }
+
+  /* CONTROLS */
+  .controls { display: flex; gap: 10px; margin-bottom: 16px; }
+  .ctrl-btn {
+    flex: 1; padding: 14px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--surface);
+    color: var(--text); font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: all .2s;
+  }
+  .ctrl-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .ctrl-btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .ctrl-btn.primary:hover { box-shadow: 0 4px 16px rgba(200,241,53,.3); }
+  .ctrl-btn.danger { border-color: var(--accent3); color: var(--accent3); }
+
+  /* DONE STATE */
+  .done-screen {
+    text-align: center; padding: 40px 20px;
+  }
+  .done-emoji { font-size: 64px; margin-bottom: 16px; }
+  .done-title { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .done-sub { color: var(--muted); margin-bottom: 24px; }
+  .done-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 24px;
+  }
+  .done-stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  .ds-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--accent); }
+  .ds-lab { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* PROGRESS PAGE */
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 12px; margin-top: 4px;
+  }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+  }
+  .sc-val { font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 700; color: var(--accent); }
+  .sc-lab { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 1px; text-transform: uppercase; }
+  .sc-sub { font-size: 11px; color: var(--accent2); margin-top: 2px; }
+
+  .log-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .li-left {}
+  .li-name { font-size: 14px; font-weight: 700; }
+  .li-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .li-right { text-align: right; }
+  .li-dur { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--accent2); }
+  .li-week { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+  .clear-btn {
+    width: 100%; padding: 12px; border: 1px solid var(--border);
+    border-radius: 12px; background: transparent;
+    color: var(--muted); font-family: 'Syne', sans-serif;
+    font-size: 12px; cursor: pointer; transition: all .2s; margin-top: 8px;
+  }
+  .clear-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  .phase-list { margin-bottom: 12px; }
+  .phase-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 8px;
+    margin-bottom: 4px; font-size: 13px;
+  }
+  .phase-item.current { background: rgba(200,241,53,.08); }
+  .phase-item.done-phase { opacity: .4; }
+  .pi-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .pi-name { flex: 1; font-weight: 700; }
+  .pi-dur { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .pi-lvl { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <button class="active" onclick="showPage('plan')">📋 PLAN</button>
+    <button onclick="showPage('timer')">⏱ TIMER</button>
+    <button onclick="showPage('progress')">📈 POSTĘPY</button>
+  </nav>
+
+  <!-- PLAN PAGE -->
+  <div id="page-plan" class="page active">
+    <div class="week-tabs">
+      <div class="week-tab active" onclick="selectWeek(1)">TYG 1</div>
+      <div class="week-tab" onclick="selectWeek(2)">TYG 2</div>
+      <div class="week-tab" onclick="selectWeek(3)">TYG 3</div>
+      <div class="week-tab" onclick="selectWeek(4)">TYG 4</div>
+    </div>
+    <div id="workout-list"></div>
+    <button class="start-btn" id="start-btn" onclick="startWorkout()" disabled>WYBIERZ TRENING</button>
+  </div>
+
+  <!-- TIMER PAGE -->
+  <div id="page-timer" class="page">
+    <div id="timer-content"></div>
+  </div>
+
+  <!-- PROGRESS PAGE -->
+  <div id="page-progress" class="page">
+    <div id="progress-content"></div>
+  </div>
+</div>
+
+<script>
+const WORKOUTS = {
+  1: [
+    {
+      id: 'w1_easy',
+      name: 'Adaptacja – spokojny',
+      badge: '15 MIN',
+      desc: 'Budowanie bazy tlenowej. Równe, spokojne tempo.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 3*60, level: 2, type: 'warm' },
+        { name: 'Główna część', dur: 10*60, level: 3, type: 'main' },
+        { name: 'Cooldown', dur: 2*60, level: 1, type: 'cool' },
+      ]
+    },
+    {
+      id: 'w1_longer',
+      name: 'Adaptacja – dłuższy',
+      badge: '20 MIN',
+      desc: 'Gdy 15 min idzie łatwo. Wydłuż bez zmiany obciążenia.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 4*60, level: 2, type: 'warm' },
+        { name: 'Główna część', dur: 14*60, level: 3, type: 'main' },
+        { name: 'Cooldown', dur: 2*60, level: 1, type: 'cool' },
+      ]
+    },
+  ],
+  2: [
+    {
+      id: 'w2_interval',
+      name: 'Interwały – główny',
+      badge: '24 MIN',
+      desc: '6 rund: 3 min spokojniej, 1 min troszkę ciężej.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 2*60, level: 2, type: 'warm' },
+        { name: 'Rozgrzewka+', dur: 2*60, level: 3, type: 'warm' },
+        { name: 'Interwał 1/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 1/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Interwał 2/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 2/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Interwał 3/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 3/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Interwał 4/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 4/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Interwał 5/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 5/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Interwał 6/6 – lekki', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Interwał 6/6 – mocny', dur: 60, level: 4, type: 'main' },
+        { name: 'Cooldown', dur: 3*60, level: 1, type: 'cool' },
+      ]
+    },
+    {
+      id: 'w2_steady',
+      name: 'Równy rytm',
+      badge: '20 MIN',
+      desc: 'Stałe tempo bez interwałów – dobry zamiennik.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 4*60, level: 2, type: 'warm' },
+        { name: 'Główna część', dur: 13*60, level: 3, type: 'main' },
+        { name: 'Cooldown', dur: 3*60, level: 1, type: 'cool' },
+      ]
+    },
+  ],
+  3: [
+    {
+      id: 'w3_intensity',
+      name: 'Budowanie intensywności',
+      badge: '28 MIN',
+      desc: '4 rundy z poziomem 5. Zmniejsz do 1 min @ 5 jeśli zbyt ciężkie.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 2*60, level: 2, type: 'warm' },
+        { name: 'Rozgrzewka+', dur: 3*60, level: 3, type: 'warm' },
+        { name: 'Runda 1/4 – spokojnie', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Runda 1/4 – mocno', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 2/4 – spokojnie', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Runda 2/4 – mocno', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 3/4 – spokojnie', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Runda 3/4 – mocno', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 4/4 – spokojnie', dur: 3*60, level: 3, type: 'main' },
+        { name: 'Runda 4/4 – mocno', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Aktywny odpoczynek', dur: 3*60, level: 2, type: 'cool' },
+        { name: 'Cooldown', dur: 4*60, level: 1, type: 'cool' },
+      ]
+    },
+  ],
+  4: [
+    {
+      id: 'w4_main',
+      name: 'Pełny trening – 30 min',
+      badge: '30 MIN',
+      desc: '4 x [3 min @ 4, 2 min @ 5] – szczyt programu.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 2*60, level: 2, type: 'warm' },
+        { name: 'Rozgrzewka+', dur: 3*60, level: 3, type: 'warm' },
+        { name: 'Runda 1/4 – lekki', dur: 3*60, level: 4, type: 'main' },
+        { name: 'Runda 1/4 – mocny', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 2/4 – lekki', dur: 3*60, level: 4, type: 'main' },
+        { name: 'Runda 2/4 – mocny', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 3/4 – lekki', dur: 3*60, level: 4, type: 'main' },
+        { name: 'Runda 3/4 – mocny', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Runda 4/4 – lekki', dur: 3*60, level: 4, type: 'main' },
+        { name: 'Runda 4/4 – mocny', dur: 2*60, level: 5, type: 'main' },
+        { name: 'Cooldown', dur: 5*60, level: 1, type: 'cool' },
+      ]
+    },
+    {
+      id: 'w4_short',
+      name: 'Krótkie interwały – 30 min',
+      badge: '30 MIN',
+      desc: '6 x [2 min @ 4, 1 min @ 5] – krócej, ale więcej rund.',
+      phases: [
+        { name: 'Rozgrzewka', dur: 2*60, level: 2, type: 'warm' },
+        { name: 'Rozgrzewka+', dur: 3*60, level: 3, type: 'warm' },
+        ...[1,2,3,4,5,6].flatMap(i => [
+          { name: `Runda ${i}/6 – lekki`, dur: 2*60, level: 4, type: 'main' },
+          { name: `Runda ${i}/6 – mocny`, dur: 60, level: 5, type: 'main' },
+        ]),
+        { name: 'Cooldown', dur: 5*60, level: 1, type: 'cool' },
+      ]
+    },
+  ],
+};
+
+let selectedWeek = 1;
+let selectedWorkout = null;
+let activeWorkout = null;
+let timerInterval = null;
+let currentPhaseIdx = 0;
+let phaseElapsed = 0;
+let totalElapsed = 0;
+let isPaused = false;
+let sessionLog = [];
+
+function loadLog() {
+  try { sessionLog = JSON.parse(localStorage.getItem('cycleLog') || '[]'); } catch(e) { sessionLog = []; }
+}
+function saveLog() {
+  try { localStorage.setItem('cycleLog', JSON.stringify(sessionLog)); } catch(e) {}
+}
+loadLog();
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector(`.nav button[onclick="showPage('${name}')"]`).classList.add('active');
+  if (name === 'progress') renderProgress();
+  if (name === 'timer' && !activeWorkout) renderTimerIdle();
+}
+
+function selectWeek(w) {
+  selectedWeek = w;
+  selectedWorkout = null;
+  document.querySelectorAll('.week-tab').forEach((t,i) => t.classList.toggle('active', i+1 === w));
+  renderWorkouts();
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('start-btn').textContent = 'WYBIERZ TRENING';
+}
+
+function renderWorkouts() {
+  const list = document.getElementById('workout-list');
+  list.innerHTML = '';
+  WORKOUTS[selectedWeek].forEach(w => {
+    const total = w.phases.reduce((s,p) => s + p.dur, 0);
+    const warmDur = w.phases.filter(p=>p.type==='warm').reduce((s,p)=>s+p.dur,0);
+    const mainDur = w.phases.filter(p=>p.type==='main').reduce((s,p)=>s+p.dur,0);
+    const coolDur = w.phases.filter(p=>p.type==='cool').reduce((s,p)=>s+p.dur,0);
+    const card = document.createElement('div');
+    card.className = 'workout-card' + (selectedWorkout?.id === w.id ? ' selected' : '');
+    card.onclick = () => selectWorkout(w);
+    card.innerHTML = `
+      <div class="wc-header">
+        <div class="wc-name">${w.name}</div>
+        <div class="wc-badge">${w.badge}</div>
+      </div>
+      <div class="wc-desc">${w.desc}</div>
+      <div class="phases">
+        <div class="phase-bar ph-warm" style="flex:${warmDur}"></div>
+        <div class="phase-bar ph-main" style="flex:${mainDur}"></div>
+        <div class="phase-bar ph-cool" style="flex:${coolDur}"></div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+function selectWorkout(w) {
+  selectedWorkout = w;
+  renderWorkouts();
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('start-btn').textContent = `▶ START – ${w.name.toUpperCase()}`;
+}
+
+function startWorkout() {
+  if (!selectedWorkout) return;
+  activeWorkout = selectedWorkout;
+  currentPhaseIdx = 0;
+  phaseElapsed = 0;
+  totalElapsed = 0;
+  isPaused = false;
+  showPage('timer');
+  renderTimerActive();
+  runTimer();
+}
+
+function totalDuration() {
+  return activeWorkout.phases.reduce((s,p) => s + p.dur, 0);
+}
+
+function runTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (isPaused) return;
+    phaseElapsed++;
+    totalElapsed++;
+    const phase = activeWorkout.phases[currentPhaseIdx];
+    if (phaseElapsed >= phase.dur) {
+      currentPhaseIdx++;
+      phaseElapsed = 0;
+      if (currentPhaseIdx >= activeWorkout.phases.length) {
+        clearInterval(timerInterval);
+        finishWorkout();
+        return;
+      }
+      playBeep();
+    }
+    updateTimerUI();
+  }, 1000);
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880; o.type = 'sine';
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    o.start(); o.stop(ctx.currentTime + 0.3);
+  } catch(e) {}
+}
+
+function finishWorkout() {
+  const entry = {
+    id: Date.now(),
+    workoutId: activeWorkout.id,
+    workoutName: activeWorkout.name,
+    week: selectedWeek,
+    date: new Date().toISOString(),
+    duration: totalElapsed,
+  };
+  sessionLog.unshift(entry);
+  saveLog();
+  renderDoneScreen(entry);
+}
+
+function updateTimerUI() {
+  if (document.getElementById('page-timer').style.display === 'none') return;
+  const phase = activeWorkout.phases[currentPhaseIdx];
+  const remaining = phase.dur - phaseElapsed;
+  const pct = phaseElapsed / phase.dur;
+  const totalPct = totalElapsed / totalDuration();
+
+  // time
+  document.getElementById('t-digits').textContent = fmtTime(remaining);
+  document.getElementById('t-phase').textContent = phase.name;
+  document.getElementById('t-phase').className = 'timer-phase-name ' + phase.type;
+  document.getElementById('t-level').textContent = phase.level;
+
+  // dots
+  const dots = document.querySelectorAll('.level-dot');
+  dots.forEach((d,i) => {
+    d.classList.remove('active','on');
+    if (i + 1 === phase.level) d.classList.add('active');
+    else if (i + 1 < phase.level) d.classList.add('on');
+  });
+
+  // circle
+  const r = 108; const circ = 2 * Math.PI * r;
+  const prog = document.getElementById('t-prog');
+  prog.style.strokeDashoffset = circ * (1 - pct);
+  const colors = { warm: '#f1a035', main: '#35f1c8', cool: '#6b6b80' };
+  prog.style.stroke = colors[phase.type] || '#c8f135';
+
+  // total progress
+  document.getElementById('t-total-fill').style.width = (totalPct * 100) + '%';
+  document.getElementById('t-elapsed').textContent = fmtTime(totalElapsed);
+  document.getElementById('t-total').textContent = fmtTime(totalDuration());
+
+  // next
+  const nextPhase = activeWorkout.phases[currentPhaseIdx + 1];
+  const nextEl = document.getElementById('t-next');
+  if (nextPhase) {
+    nextEl.innerHTML = `<div class="next-label">Następna faza</div><div class="next-info">${nextPhase.name} — poziom ${nextPhase.level} · ${fmtTime(nextPhase.dur)}</div>`;
+  } else {
+    nextEl.innerHTML = `<div class="next-label">Następna faza</div><div class="next-info" style="color:var(--accent)">Koniec treningu 🎉</div>`;
+  }
+}
+
+function renderTimerActive() {
+  const phase = activeWorkout.phases[0];
+  const r = 108; const circ = 2 * Math.PI * r;
+  document.getElementById('timer-content').innerHTML = `
+    <div class="timer-header">
+      <div class="timer-workout-name">${activeWorkout.name}</div>
+      <div class="timer-phase-name warm" id="t-phase">${phase.name}</div>
+    </div>
+    <div class="timer-circle-wrap">
+      <svg class="timer-svg" viewBox="0 0 240 240">
+        <circle class="timer-track" cx="120" cy="120" r="${r}"/>
+        <circle class="timer-prog" id="t-prog" cx="120" cy="120" r="${r}"
+          stroke-dasharray="${circ}" stroke-dashoffset="0" stroke="var(--warn)"/>
+      </svg>
+      <div class="timer-center">
+        <div class="timer-digits" id="t-digits">${fmtTime(phase.dur)}</div>
+        <div class="timer-sub">pozostało</div>
+      </div>
+    </div>
+    <div class="level-display">
+      <div class="level-label">POZIOM</div>
+      <div class="level-value" id="t-level">${phase.level}</div>
+      <div class="level-dots">
+        ${[1,2,3,4,5,6].map(i=>`<div class="level-dot ${i===phase.level?'active':i<phase.level?'on':''}"></div>`).join('')}
+      </div>
+    </div>
+    <div class="next-phase" id="t-next">
+      <div>
+        <div class="next-label">Następna faza</div>
+        <div class="next-info">${activeWorkout.phases[1] ? activeWorkout.phases[1].name + ' — poziom ' + activeWorkout.phases[1].level : 'Koniec 🎉'}</div>
+      </div>
+    </div>
+    <div class="session-progress">
+      <div class="sp-row"><span id="t-elapsed">0:00</span><span id="t-total">${fmtTime(totalDuration())}</span></div>
+      <div class="sp-bar"><div class="sp-fill" id="t-total-fill" style="width:0%"></div></div>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn primary" id="pause-btn" onclick="togglePause()">⏸ PAUZA</button>
+      <button class="ctrl-btn danger" onclick="stopWorkout()">✕ STOP</button>
+    </div>`;
+}
+
+function renderTimerIdle() {
+  document.getElementById('timer-content').innerHTML = `
+    <div class="done-screen">
+      <div class="done-emoji">🚴</div>
+      <div class="done-title">Gotowy do treningu?</div>
+      <div class="done-sub">Wybierz trening w zakładce Plan i naciśnij Start.</div>
+    </div>`;
+}
+
+function renderDoneScreen(entry) {
+  document.getElementById('timer-content').innerHTML = `
+    <div class="done-screen">
+      <div class="done-emoji">✅</div>
+      <div class="done-title">Trening ukończony!</div>
+      <div class="done-sub">${entry.workoutName}</div>
+      <div class="done-stats">
+        <div class="done-stat">
+          <div class="ds-val">${fmtTime(entry.duration)}</div>
+          <div class="ds-lab">Czas</div>
+        </div>
+        <div class="done-stat">
+          <div class="ds-val">Tyg ${entry.week}</div>
+          <div class="ds-lab">Tydzień</div>
+        </div>
+      </div>
+      <button class="start-btn" onclick="showPage('plan')">▶ NOWY TRENING</button>
+    </div>`;
+  activeWorkout = null;
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  const btn = document.getElementById('pause-btn');
+  if (btn) btn.textContent = isPaused ? '▶ WZNÓW' : '⏸ PAUZA';
+}
+
+function stopWorkout() {
+  if (!confirm('Przerwać trening?')) return;
+  clearInterval(timerInterval);
+  activeWorkout = null;
+  renderTimerIdle();
+}
+
+function renderProgress() {
+  loadLog();
+  const total = sessionLog.length;
+  const totalSecs = sessionLog.reduce((s,e) => s + e.duration, 0);
+  const weeks = [...new Set(sessionLog.map(e => e.week))].length;
+
+  let html = `
+    <div class="section-title">STATYSTYKI</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="sc-val">${total}</div>
+        <div class="sc-lab">Treningów</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-val">${Math.round(totalSecs/60)}</div>
+        <div class="sc-lab">Minut łącznie</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-val">${weeks}</div>
+        <div class="sc-lab">Tygodni</div>
+      </div>
+      <div class="stat-card">
+        <div class="sc-val">${total ? Math.round(totalSecs/total/60) : 0}</div>
+        <div class="sc-lab">Śr. czas (min)</div>
+      </div>
+    </div>
+    <div class="section-title">HISTORIA</div>`;
+
+  if (sessionLog.length === 0) {
+    html += `<div class="empty-state"><div class="empty-icon">🏁</div><div>Brak zapisanych treningów.<br>Ukończ pierwszy, by zobaczyć historię!</div></div>`;
+  } else {
+    sessionLog.forEach(e => {
+      const d = new Date(e.date);
+      const dateStr = d.toLocaleDateString('pl-PL', { weekday:'short', day:'numeric', month:'short' });
+      html += `
+        <div class="log-item">
+          <div class="li-left">
+            <div class="li-name">${e.workoutName}</div>
+            <div class="li-date">${dateStr}</div>
+          </div>
+          <div class="li-right">
+            <div class="li-dur">${fmtTime(e.duration)}</div>
+            <div class="li-week">Tydzień ${e.week}</div>
+          </div>
+        </div>`;
+    });
+    html += `<button class="clear-btn" onclick="clearLog()">🗑 Wyczyść historię</button>`;
+  }
+
+  document.getElementById('progress-content').innerHTML = html;
+}
+
+function clearLog() {
+  if (!confirm('Wyczyścić całą historię treningów?')) return;
+  sessionLog = [];
+  saveLog();
+  renderProgress();
+}
+
+function fmtTime(secs) {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+// init
+renderWorkouts();
+</script>
+</body>
+</html>
